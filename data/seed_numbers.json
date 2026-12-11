@@ -1,0 +1,8 @@
+[
+  {"number": "+989000000001", "label": "demo: clear preference", "persona": "clear"},
+  {"number": "+989000000002", "label": "demo: noisy line", "persona": "noisy"},
+  {"number": "+989000000003", "label": "demo: ambiguous", "persona": "ambiguous"},
+  {"number": "+989000000004", "label": "demo: out of scope", "persona": "out_of_scope"},
+  {"number": "+989000000005", "label": "demo: asks not to be called", "persona": "opt_out"},
+  {"number": "+989000000006", "label": "demo: already opted out", "flag": "opt_out", "persona": "clear"}
+]

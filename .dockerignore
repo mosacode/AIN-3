@@ -1,0 +1,9 @@
+.git
+.venv
+__pycache__
+*.pyc
+storage
+staticroot
+eval_results/*.db*
+tests
+.pytest_cache

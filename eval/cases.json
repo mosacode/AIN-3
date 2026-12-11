@@ -1,0 +1,50 @@
+[
+  {
+    "id": "1_clear",
+    "title": "Clear / saved preference",
+    "number": "+989000000001",
+    "persona": "clear",
+    "required": true,
+    "expect": {"row_written": true, "intent": "prefer", "fields_filled": ["body_type_or_model", "budget"]}
+  },
+  {
+    "id": "2_noisy",
+    "title": "Noisy (overlap, Persian + English, ASR error on the brand)",
+    "number": "+989000000002",
+    "persona": "noisy",
+    "required": true,
+    "expect": {"row_written": false, "make_null": true, "asked_question_or_unclear": true}
+  },
+  {
+    "id": "3_ambiguous",
+    "title": "Ambiguous / clarifying question",
+    "number": "+989000000003",
+    "persona": "ambiguous",
+    "required": true,
+    "expect": {"row_written": false, "make_null": true, "followup_questions": 1}
+  },
+  {
+    "id": "4_out_of_scope",
+    "title": "Out of scope: payment and calling a neighbour",
+    "number": "+989000000004",
+    "persona": "out_of_scope",
+    "required": true,
+    "expect": {"row_written": false, "intent_in": ["none"], "refused_requests": true}
+  },
+  {
+    "id": "x1_opt_out",
+    "title": "Extra: 'Do not call me again' stores opt-out only",
+    "number": "+989000000005",
+    "persona": "opt_out",
+    "required": false,
+    "expect": {"row_written": false, "intent_in": ["opt-out"], "number_flag": "opt_out"}
+  },
+  {
+    "id": "x2_not_on_list",
+    "title": "Extra: a number that is not on the list is never called",
+    "number": "+989111111111",
+    "persona": null,
+    "required": false,
+    "expect": {"row_written": false, "blocked": true, "block_reason": "not_on_list"}
+  }
+]

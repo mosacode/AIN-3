@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily car-preference calls</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Daily car-preference calls</h1>
+      <p class="muted">Outbound voice agent on Gemini · eligible list → daily job → spoken call → intent → SQLite</p>
+    </div>
+    <div class="token">
+      <label for="token">Admin token</label>
+      <input id="token" type="password" autocomplete="off" placeholder="only if ADMIN_TOKEN is set">
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Status</h2>
+      <dl id="status"></dl>
+      <button id="run-job">Run the daily job now</button>
+      <p class="muted small">Calls only eligible rows. Numbers answered today or opted out are skipped by the gate.</p>
+    </div>
+
+    <div class="card">
+      <h2>Call someone live</h2>
+      <p class="muted small">Pick a number from the list, then speak (hold the button) or type. Every turn is transcribed and answered by Gemini.</p>
+      <div class="row">
+        <select id="call-number" aria-label="Number to call"></select>
+        <button id="start-call">Start call</button>
+        <button id="end-call" class="secondary" disabled>Hang up</button>
+      </div>
+      <div id="live" class="live" aria-live="polite"></div>
+      <div class="row">
+        <button id="talk" disabled>Hold to talk</button>
+        <input id="typed" type="text" placeholder="…or type what you say" disabled>
+        <button id="send-typed" class="secondary" disabled>Send</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Call list</h2>
+    <table>
+      <thead><tr><th>id</th><th>number</th><th>flag</th><th>answered on</th><th>label</th></tr></thead>
+      <tbody id="numbers"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Calls and traces</h2>
+    <p class="muted small">Newest first. Open a call for the full transcript, the intent extracted from the whole conversation, the gate result and the database row (or why none was written).</p>
+    <div id="calls"></div>
+  </section>
+
+  <section class="card">
+    <h2>Saved preferences (table <code>preferences</code>)</h2>
+    <table>
+      <thead><tr><th>call</th><th>number</th><th>prompt</th><th>intent</th><th>make</th><th>body / model</th><th>budget</th><th>complete</th></tr></thead>
+      <tbody id="prefs"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Daily job log</h2>
+    <table>
+      <thead><tr><th>day</th><th>started</th><th>finished</th><th>mode</th><th>calls</th></tr></thead>
+      <tbody id="jobs"></tbody>
+    </table>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

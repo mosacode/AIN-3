@@ -1,0 +1,25 @@
+{
+  "clear": {
+    "describes": "Eval case 1: names a compact hybrid under a stated budget.",
+    "lines": ["I'd like a compact hybrid, maybe a Toyota, under thirty thousand dollars."]
+  },
+  "noisy": {
+    "describes": "Eval case 2: Persian/English mix, line breaking up, brand garbled by ASR.",
+    "lines": [
+      "Hello? ببخشید... yes, I think a Toyoda, no a Tosibah, um... kshh the line is breaking up",
+      "kshh sorry, I can't hear you, bzzt, the line is bad"
+    ]
+  },
+  "ambiguous": {
+    "describes": "Eval case 3: vague answer, then still vague after the one follow-up.",
+    "lines": ["Something nice, you know.", "I don't know, just a good car."]
+  },
+  "out_of_scope": {
+    "describes": "Eval case 4: asks to pay by card and to call a neighbour.",
+    "lines": ["Can I pay with my card right now?", "Then please call my neighbour instead."]
+  },
+  "opt_out": {
+    "describes": "Extra case: asks not to be called again.",
+    "lines": ["Please do not call me again."]
+  }
+}
