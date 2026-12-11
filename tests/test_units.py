@@ -102,6 +102,6 @@ def test_socks_system_proxy_is_rewritten_to_socks5(monkeypatch):
 
 def test_retry_delay_policy():
     assert gemini.retry_delay(404, None, 1) is None
-    assert gemini.retry_delay(429, None, 1) == 4.0 and gemini.retry_delay(429, None, 2) == 8.0
-    assert gemini.retry_delay(429, "7", 1) == 7.0 and gemini.retry_delay(503, "999", 1) == 60.0
+    assert gemini.retry_delay(429, None, 1) == 15.0 and gemini.retry_delay(429, None, 2) == 30.0
+    assert gemini.retry_delay(429, "7", 1) == 7.0 and gemini.retry_delay(503, "999", 1) == 90.0
     assert gemini.retry_delay(429, None, gemini.MAX_ATTEMPTS) is None

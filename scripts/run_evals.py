@@ -39,7 +39,7 @@ def spoken(llm, line: str) -> bytes:
     wav = llm.speak(line)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(wav)
-    time.sleep(2)  # be gentle with the preview TTS rate limit
+    time.sleep(8)  # be gentle with the preview TTS rate limit
     return wav
 
 

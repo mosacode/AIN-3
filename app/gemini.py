@@ -59,7 +59,7 @@ class LLMError(RuntimeError):
 
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
-MAX_ATTEMPTS = 4
+MAX_ATTEMPTS = 6
 
 
 def retry_delay(status: int, retry_after: str | None, attempt: int) -> float | None:
@@ -67,9 +67,9 @@ def retry_delay(status: int, retry_after: str | None, attempt: int) -> float | N
     if status not in RETRY_STATUSES or attempt >= MAX_ATTEMPTS:
         return None
     try:
-        return min(float(retry_after), 60.0) if retry_after else 4.0 * 2 ** (attempt - 1)
+        return min(float(retry_after), 90.0) if retry_after else min(15.0 * attempt, 75.0)
     except ValueError:
-        return 4.0 * 2 ** (attempt - 1)
+        return min(15.0 * attempt, 75.0)
 
 
 def proxy_url() -> str | None:
