@@ -85,3 +85,16 @@ def test_extract_json_tolerates_fences_and_prose():
     except gemini.LLMError:
         return
     raise AssertionError("expected LLMError")
+
+
+def test_socks_system_proxy_is_rewritten_to_socks5(monkeypatch):
+    monkeypatch.delenv("GEMINI_PROXY", raising=False)
+    monkeypatch.setattr("urllib.request.getproxies", lambda: {"socks": "socks://127.0.0.1:10808"})
+    assert gemini.proxy_url() == "socks5://127.0.0.1:10808"
+    monkeypatch.setattr("urllib.request.getproxies", lambda: {"https": "http://127.0.0.1:10809"})
+    assert gemini.proxy_url() == "http://127.0.0.1:10809"
+    monkeypatch.setenv("GEMINI_PROXY", "socks5://1.2.3.4:1")
+    assert gemini.proxy_url() == "socks5://1.2.3.4:1"
+    monkeypatch.delenv("GEMINI_PROXY")
+    monkeypatch.setattr("urllib.request.getproxies", lambda: {})
+    assert gemini.proxy_url() is None

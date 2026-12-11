@@ -9,7 +9,9 @@ asks for. Plain REST (generateContent) is used so it also works through a relay
 import base64
 import io
 import json
+import os
 import re
+import urllib.request
 import wave
 
 from . import config
@@ -53,6 +55,19 @@ EXTRACT_SCHEMA = {
 
 class LLMError(RuntimeError):
     """Gemini could not be reached or returned something unusable."""
+
+
+def proxy_url() -> str | None:
+    """Proxy for Gemini calls. GEMINI_PROXY wins; otherwise the system / environment proxy.
+    Windows and some VPN apps report a SOCKS proxy as ``socks://``, which httpx rejects, so it is
+    rewritten to ``socks5://`` (needs the socksio package, installed through httpx[socks])."""
+    found = os.getenv("GEMINI_PROXY")
+    if not found:
+        proxies = urllib.request.getproxies()
+        found = proxies.get("https") or proxies.get("http") or proxies.get("all") or proxies.get("socks")
+    if found and found.startswith("socks://"):
+        found = "socks5://" + found[len("socks://"):]
+    return found or None
 
 
 def extract_json(text: str) -> dict:
@@ -111,14 +126,16 @@ class GeminiLLM:
         import httpx  # imported lazily so the rest of the app is testable without it
 
         try:
-            response = httpx.post(
-                f"{config.GEMINI_BASE_URL}/models/{model}:generateContent",
-                headers={"x-goog-api-key": config.GEMINI_API_KEY},
-                json=body,
-                timeout=config.LLM_TIMEOUT_SECONDS,
-            )
-            response.raise_for_status()
-            return response.json()
+            with httpx.Client(proxy=proxy_url(), timeout=config.LLM_TIMEOUT_SECONDS) as client:
+                response = client.post(
+                    f"{config.GEMINI_BASE_URL}/models/{model}:generateContent",
+                    headers={"x-goog-api-key": config.GEMINI_API_KEY},
+                    json=body,
+                )
+                response.raise_for_status()
+                return response.json()
+        except ImportError as error:
+            raise LLMError(f"A SOCKS proxy is in use but socksio is missing: pip install 'httpx[socks]' ({error})") from error
         except (httpx.HTTPError, ValueError) as error:
             raise LLMError(f"Gemini request failed: {error}") from error
 
