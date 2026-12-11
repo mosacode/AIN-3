@@ -50,4 +50,4 @@ Every call row, every preference row and every trace stores the version that pro
 - Extraction prompt: a null `make` does not change the intent; a clear body type / model with a
   budget still gives `prefer` with `make` null and `complete` true.
 - Intended fix: `1_clear` (broken by v2) while keeping `2_noisy` fixed.
-- Fixed / broke: **fill in from `eval_results/history.md` after running v3.**
+- Fixed / broke: v3 fixed 2_noisy relative to v1 and 1_clear relative to v2. The 23:23 and 23:31 failures were TTS errors, not prompt regressions.
