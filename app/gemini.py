@@ -218,18 +218,28 @@ class GeminiLLM:
         return self._json_call(system, [{"role": "user", "parts": [{"text": text}]}], EXTRACT_SCHEMA)
 
     def speak(self, text: str) -> bytes:
-        body = {
-            "contents": [{"parts": [{"text": text}]}],
-            "generationConfig": {
-                "responseModalities": ["AUDIO"],
-                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": config.GEMINI_VOICE}}},
-            },
-        }
-        part = self._first_part(self._generate(config.GEMINI_TTS_MODEL, body))
-        try:
-            return pcm_to_wav(base64.b64decode(part["inlineData"]["data"]))
-        except (KeyError, ValueError) as error:
-            raise LLMError("Gemini TTS returned no audio.") from error
+        """TTS. The preview model sometimes returns no audio (finishReason OTHER) for a perfectly
+        fine line; retry, and from the second try tell it explicitly to read the words aloud."""
+        last_error: LLMError | None = None
+        for attempt in range(3):
+            prompt = text if attempt == 0 else f"Read the following words aloud, exactly as written: {text}"
+            body = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "responseModalities": ["AUDIO"],
+                    "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": config.GEMINI_VOICE}}},
+                },
+            }
+            try:
+                part = self._first_part(self._generate(config.GEMINI_TTS_MODEL, body))
+                return pcm_to_wav(base64.b64decode(part["inlineData"]["data"]))
+            except LLMError as error:
+                last_error = error
+            except (KeyError, ValueError) as error:
+                last_error = LLMError("Gemini TTS returned no audio.")
+                last_error.__cause__ = error
+            time.sleep(3)
+        raise last_error
 
 
 def get_llm():
