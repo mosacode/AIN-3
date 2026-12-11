@@ -111,6 +111,7 @@ function say(role, text, via) {
 }
 function play(b64) { if (b64) new Audio("data:audio/wav;base64," + b64).play().catch(() => {}); }
 function afterTurn(result) {
+  if (result.errors && result.errors.length) showError(new Error("Gemini error: " + result.errors.join(" | ")));
   if (result.agent) say("agent", result.agent, "model");
   play(result.audio_b64);
   if (result.ended) { setLive(false); callId = null; refresh(); }

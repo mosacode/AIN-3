@@ -94,7 +94,8 @@ def start_call(body: dict) -> dict:
     session = call.CallSession(llm, prompts.load(), body.get("number"), mode="web",
                                enforce_daily_limit=not config.ALLOW_REPEAT_CALLS)
     started = session.start()
-    result = {**started, "provider": llm.provider, "prompt_version": session.prompts.version}
+    result = {**started, "provider": llm.provider, "prompt_version": session.prompts.version,
+              "errors": [e for e in session.errors if not e.startswith("reply_")]}
     if started["blocked"]:
         result["record"] = session.record
         return result
@@ -142,7 +143,8 @@ def call_turn(call_id: str, body: dict) -> dict:
         turn = session.hear(text or "", via=via)
     except call.CallEnded as error:
         raise ApiError(409, str(error)) from error
-    result = {**turn, "audio_b64": _speech(session.llm, turn["agent"])}
+    result = {**turn, "audio_b64": _speech(session.llm, turn["agent"]),
+              "errors": [e for e in session.errors if not e.startswith("reply_")]}
     if session.ended:
         result["record"] = _close(call_id)
     return result
