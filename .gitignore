@@ -8,3 +8,4 @@ eval_results/*.db
 eval_results/*.db-wal
 eval_results/*.db-shm
 .env
+eval_results/audio_cache/

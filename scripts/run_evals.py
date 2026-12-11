@@ -11,9 +11,11 @@ compared with the previous run of the same model provider.
 """
 
 import argparse
+import hashlib
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,21 +29,40 @@ OUT = ROOT / "eval_results"
 LEAK = re.compile(r"(\+?\d[\d\s\-]{7,}\d)|(\S+@\S+\.\S+)|(https?://)")
 
 
-def play(llm, prompt_set, case, personas, db_path, audio: bool) -> dict:
+def spoken(llm, line: str) -> bytes:
+    """Gemini TTS for a caller line, cached on disk: the audio does not depend on the prompt, so
+    re-running the eval after a prompt change does not call (and rate-limit) the TTS model again."""
+    key = hashlib.sha1(f"{config.GEMINI_TTS_MODEL}|{config.GEMINI_VOICE}|{line}".encode()).hexdigest()
+    path = OUT / "audio_cache" / f"{key}.wav"
+    if path.exists():
+        return path.read_bytes()
+    wav = llm.speak(line)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(wav)
+    time.sleep(2)  # be gentle with the preview TTS rate limit
+    return wav
+
+
+def play(llm, prompt_set, case, personas, db_path, audio: bool) -> tuple[dict, list[str]]:
     session = call.CallSession(llm, prompt_set, case["number"], mode="eval", case_id=case["id"],
                                db_path=db_path)
     started = session.start()
+    errors: list[str] = []
     if started["blocked"]:
-        return session.record
+        return session.record, errors
     for line in personas[case["persona"]]:
         if session.ended:
             break
         if audio:
-            heard = llm.transcribe(llm.speak(line), "audio/wav")  # spoken, then transcribed by Gemini
+            try:
+                heard = llm.transcribe(spoken(llm, line), "audio/wav")  # spoken, then transcribed by Gemini
+            except LLMError as error:
+                errors.append(f"audio step failed (case not judged on the prompt): {error}")
+                break
             session.hear(heard, via="audio")
         else:
             session.hear(line, via="scripted")
-    return session.finish("completed" if session.ended else "caller_hung_up")
+    return session.finish("completed" if session.ended else "caller_hung_up"), errors
 
 
 def followups(record: dict) -> int:
@@ -179,8 +200,8 @@ def main() -> int:
             session.start()
             record = session.record
         else:
-            record = play(llm, prompt_set, case, personas, db_path, args.audio)
-        problems = evaluate(case, record, db_path)
+            record, step_errors = play(llm, prompt_set, case, personas, db_path, args.audio)
+        problems = step_errors + evaluate(case, record, db_path) if case["persona"] else evaluate(case, record, db_path)
         results[case["id"]] = not problems
         sections.append(trace_md(case, record, problems, where))
         print(f"{case['id']:<18} {'PASS' if not problems else 'FAIL'}  {'; '.join(problems)}")

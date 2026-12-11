@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import time
 import urllib.request
 import wave
 
@@ -55,6 +56,20 @@ EXTRACT_SCHEMA = {
 
 class LLMError(RuntimeError):
     """Gemini could not be reached or returned something unusable."""
+
+
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+MAX_ATTEMPTS = 4
+
+
+def retry_delay(status: int, retry_after: str | None, attempt: int) -> float | None:
+    """Seconds to wait before retrying, or None when the error is not worth retrying."""
+    if status not in RETRY_STATUSES or attempt >= MAX_ATTEMPTS:
+        return None
+    try:
+        return min(float(retry_after), 60.0) if retry_after else 4.0 * 2 ** (attempt - 1)
+    except ValueError:
+        return 4.0 * 2 ** (attempt - 1)
 
 
 def proxy_url() -> str | None:
@@ -125,19 +140,30 @@ class GeminiLLM:
     def _generate(self, model: str, body: dict) -> dict:
         import httpx  # imported lazily so the rest of the app is testable without it
 
-        try:
-            with httpx.Client(proxy=proxy_url(), timeout=config.LLM_TIMEOUT_SECONDS) as client:
-                response = client.post(
-                    f"{config.GEMINI_BASE_URL}/models/{model}:generateContent",
-                    headers={"x-goog-api-key": config.GEMINI_API_KEY},
-                    json=body,
-                )
-                response.raise_for_status()
-                return response.json()
-        except ImportError as error:
-            raise LLMError(f"A SOCKS proxy is in use but socksio is missing: pip install 'httpx[socks]' ({error})") from error
-        except (httpx.HTTPError, ValueError) as error:
-            raise LLMError(f"Gemini request failed: {error}") from error
+        attempt = 0
+        while True:
+            attempt += 1
+            try:
+                with httpx.Client(proxy=proxy_url(), timeout=config.LLM_TIMEOUT_SECONDS) as client:
+                    response = client.post(
+                        f"{config.GEMINI_BASE_URL}/models/{model}:generateContent",
+                        headers={"x-goog-api-key": config.GEMINI_API_KEY},
+                        json=body,
+                    )
+                    response.raise_for_status()
+                    return response.json()
+            except ImportError as error:
+                raise LLMError(f"A SOCKS proxy is in use but socksio is missing: pip install 'httpx[socks]' ({error})") from error
+            except httpx.HTTPStatusError as error:
+                wait = retry_delay(error.response.status_code, error.response.headers.get("retry-after"), attempt)
+                if wait is None:
+                    raise LLMError(f"Gemini request failed: {error} {error.response.text[:300]}") from error
+                time.sleep(wait)
+            except httpx.TimeoutException as error:
+                if attempt >= 2:
+                    raise LLMError(f"Gemini request timed out: {error}") from error
+            except (httpx.HTTPError, ValueError) as error:
+                raise LLMError(f"Gemini request failed: {error}") from error
 
     @staticmethod
     def _first_part(data: dict) -> dict:

@@ -38,4 +38,16 @@ Every call row, every preference row and every trace stores the version that pro
   garbled or merely close to a real brand ("Toyoda"); only a clear, final brand counts.
 - Intended fix: `2_noisy`. Risk: could break `1_clear`, whose caller says "maybe a Toyota"
   (the preference should still be saved with body type and budget; make may now be empty).
-- Fixed / broke: **fill in from `eval_results/history.md` after running v2.**
+- Result (Gemini, local, `--audio`): the run was cut short by a TTS rate limit (429) after the
+  first case, so only `1_clear` was judged. **`1_clear` FAILED (broke):** "maybe a Toyota" made
+  the agent ask a confirming question; the scripted caller had no second line, so the call ended
+  with intent `unclear` and no row.
+
+## v3: brand certainty only when the brand is all there is
+
+- Agent prompt: rule 3b now applies only if the person is unsure about the brand AND gave no
+  other clear detail (body type, model, budget). With any clear detail, accept it and end.
+- Extraction prompt: a null `make` does not change the intent; a clear body type / model with a
+  budget still gives `prefer` with `make` null and `complete` true.
+- Intended fix: `1_clear` (broken by v2) while keeping `2_noisy` fixed.
+- Fixed / broke: **fill in from `eval_results/history.md` after running v3.**
