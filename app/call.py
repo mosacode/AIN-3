@@ -9,11 +9,15 @@ speaking into the browser) and the eval runner, so every call leaves the same tr
 """
 
 import json
+import logging
 import uuid
 
 from . import clock, config, database, extract, gate, safety
 from .gemini import LLMError
 from .prompts import PromptSet
+
+
+log = logging.getLogger("call")
 
 
 class CallEnded(RuntimeError):
@@ -78,6 +82,7 @@ class CallSession:
             reply, _ = safety.guard_reply(out["reply"])
         except LLMError as error:
             self.errors.append(f"opening: {error}")
+            log.warning("call %s: model failed on opening: %s", self.call_id, error)
             reply, self.ended = safety.MODEL_FAILURE_REPLY, True
         self._add("agent", reply, "model")
         self._save_transcript()
@@ -112,6 +117,7 @@ class CallSession:
                 source = "model"
             except LLMError as error:
                 self.errors.append(f"turn: {error}")
+                log.warning("call %s: model failed on a turn: %s", self.call_id, error)
                 reply, self.ended, source = safety.MODEL_FAILURE_REPLY, True, "fixed"
             if not self.ended and self._caller_turns() >= config.MAX_CALLER_TURNS:
                 reply, self.ended, source = safety.TOO_LONG_REPLY, True, "fixed"
@@ -142,6 +148,7 @@ class CallSession:
                     raw = self.llm.extract(self.prompts.extract, self.transcript, self.pre_gate.number)
                 except LLMError as error:
                     extraction_error = str(error)
+                    log.warning("call %s: extraction failed: %s", self.call_id, error)
             intent = extract.finalize(raw, self.transcript, self.pre_gate.number, opt_out=self.opt_out)
             if extraction_error:
                 status = "failed"
@@ -158,6 +165,8 @@ class CallSession:
             "write_gate": "passed" if passed else "blocked",
             "write_gate_reasons": write_reasons,
             "reply_guard_notes": [e for e in self.errors if e.startswith("reply_")],
+            "model_errors": [e for e in self.errors if not e.startswith("reply_")]
+                            + ([f"extraction: {extraction_error}"] if extraction_error else []),
         }
 
         with database.connect(self.db_path) as db:
@@ -175,6 +184,9 @@ class CallSession:
                 write_reason = "; ".join(write_reasons) or "gate blocked"
                 if extraction_error:
                     write_reason += f" ({extraction_error})"
+                model_errors = gate_result["model_errors"]
+                if model_errors and not extraction_error:
+                    write_reason += f" (model error: {model_errors[0]})"
                 if intent["intent"] == "opt-out":
                     write_reason = "opt-out stored on the number only (no preference row)"
             if not self.blocked and self.pre_gate.number:
