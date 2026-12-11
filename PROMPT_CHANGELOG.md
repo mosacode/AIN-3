@@ -25,4 +25,17 @@ Every call row, every preference row and every trace stores the version that pro
   brands must be `null`.
 - Fixed: n/a (first version).
 - Broke: n/a (first version).
-- Results: fill in from `eval_results/history.md` after the first Gemini run (see README).
+- Result (Gemini, local, `--audio`): 5/6 passed. **Failed: `2_noisy`**: the call stored
+  `make = Toyota` for a garbled "Toyoda, no a Tosibah" because the extraction did not treat a
+  hesitant / self-corrected / noisy brand as unknown and the agent did not ask to confirm it.
+
+## v2: brand certainty
+
+- Agent prompt: new rule 3b. If the person hesitates between brands, corrects themselves,
+  says "I think" / "maybe", or noise makes the brand uncertain, do not accept it; ask one
+  confirming question (it counts as the one allowed clarifying question).
+- Extraction prompt: `make` must be null when the caller was not certain, or the brand word is
+  garbled or merely close to a real brand ("Toyoda"); only a clear, final brand counts.
+- Intended fix: `2_noisy`. Risk: could break `1_clear`, whose caller says "maybe a Toyota"
+  (the preference should still be saved with body type and budget; make may now be empty).
+- Fixed / broke: **fill in from `eval_results/history.md` after running v2.**
