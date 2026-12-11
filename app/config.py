@@ -25,7 +25,7 @@ STATIC_DIR = BASE_DIR / "static"
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # Set GEMINI_BASE_URL to a relay/gateway if Google is unreachable from the server.
 GEMINI_BASE_URL = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_TTS_MODEL = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 GEMINI_VOICE = os.getenv("GEMINI_VOICE", "Kore")
 LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "40"))

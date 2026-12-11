@@ -144,7 +144,8 @@ class GeminiLLM:
         try:
             return data["candidates"][0]["content"]["parts"][0]
         except (KeyError, IndexError, TypeError) as error:
-            raise LLMError("Gemini returned no content (blocked or empty).") from error
+            why = data.get("promptFeedback") or [c.get("finishReason") for c in data.get("candidates", [])] or "nothing"
+            raise LLMError(f"Gemini returned no content (blocked or empty): {why}") from error
 
     def _json_call(self, system: str, contents: list[dict], schema: dict) -> dict:
         body = {
